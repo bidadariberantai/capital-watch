@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard XAU</title>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:wght@500;600&family=Public+Sans:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--ink:#14213a;--sub:#5a667a;--paper:#f2f4f6;--line:#d3d9e1;--gold:#a8780a;--yield:#1c6f7a;--dollar:#7a6a8f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 "Public Sans",system-ui,sans-serif}
+main{max-width:980px;margin:0 auto;padding:40px 20px 64px}
+h1,h2{font-family:Newsreader,Georgia,serif;font-weight:600;line-height:1.15;margin:0}
+h1{font-size:clamp(2rem,5vw,3rem)} h2{font-size:1.45rem;margin-bottom:6px}
+p.lead{color:var(--sub);max-width:62ch;margin:10px 0 0}
+.strip{display:flex;flex-wrap:wrap;gap:8px 36px;margin:28px 0 8px;padding:16px 0;border-block:1px solid var(--line)}
+.strip div{min-width:120px} .strip b{display:block;font:600 1.6rem Newsreader,serif;font-variant-numeric:tabular-nums}
+.strip span,.note{color:var(--sub);font-size:.85rem}
+section{margin-top:44px;padding-top:24px;border-top:1px solid var(--line)}
+.box{position:relative;height:340px;margin-top:14px} .box.s{height:240px}
+table{border-collapse:collapse;margin-top:12px;font-variant-numeric:tabular-nums}
+td,th{padding:6px 28px 6px 0;text-align:left;border-bottom:1px solid var(--line);font-weight:400}
+th{font-weight:600} td.n{text-align:right;padding-right:0}
+#err{display:none;margin-top:20px;padding:12px 14px;border-left:3px solid #b3402a;background:#fff}
+a{color:var(--yield)}
+@media(prefers-color-scheme:dark){:root{--ink:#e7ebf2;--sub:#9aa6ba;--paper:#0f1626;--line:#26324a;--gold:#d9a93a;--yield:#4fb3bf;--dollar:#a898c4}#err{background:#17203a}}
+</style>
+</head>
+<body><main>
+<h1>Dashboard XAU</h1>
+<p class="lead">Emas dibaca lewat tiga hal: suku bunga riil, dolar, dan siapa yang sedang membeli. Data diperbarui otomatis tiap hari kerja.</p>
+<div id="err"></div>
+<div class="strip" id="strip"></div>
+
+<section>
+<h2>Emas melawan suku bunga riil</h2>
+<p class="note">Suku bunga riil 10 tahun (TIPS, FRED DFII10) digambar terbalik: garis naik berarti yield turun. Kalau hubungan klasik berlaku, kedua garis bergerak searah.</p>
+<div class="box"><canvas id="c1"></canvas></div>
+</section>
+
+<section>
+<h2>Seberapa kuat hubungannya sekarang</h2>
+<p class="note">Korelasi berjalan 60 hari kerja dari perubahan harian. Negatif berarti emas turun saat yield atau dolar naik. Angka mendekati nol berarti hubungan itu sedang putus.</p>
+<div class="box s"><canvas id="c2"></canvas></div>
+<table id="yearly"></table>
+<p class="note">Korelasi per tahun, dasar untuk backtest berikutnya.</p>
+</section>
+
+<section>
+<h2>Posisi spekulan di futures emas</h2>
+<p class="note">Net posisi managed money (CFTC, COMEX). Laporan disusun dari posisi hari Selasa dan terbit Jumat, jadi selalu tertinggal beberapa hari.</p>
+<div class="box s"><canvas id="c3"></canvas></div>
+<p class="note" id="cotnote"></p>
+</section>
+
+<section>
+<h2>Bank sentral dan ETF</h2>
+<table id="wgc"></table>
+<p class="note" id="wgcnote"></p>
+</section>
+<p class="note" id="meta" style="margin-top:40px"></p>
+</main>
+<script>
+const $=s=>document.querySelector(s), J=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(u);return r.json()});
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim(), last=a=>a[a.length-1];
+const fmt=(v,d=2)=>v==null?"–":Number(v).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
+Chart.defaults.font.family='"Public Sans",sans-serif';Chart.defaults.color=css("--sub");Chart.defaults.borderColor=css("--line");
+const mk=(id,type,labels,datasets,scales)=>new Chart($(id),{type,data:{labels,datasets},options:{responsive:true,maintainAspectRatio:false,animation:false,
+ interaction:{mode:"index",intersect:false},elements:{point:{radius:0},line:{borderWidth:1.6}},scales,plugins:{legend:{position:"bottom",labels:{boxWidth:12}}}}});
+const tk={ticks:{maxTicksLimit:7,maxRotation:0}};
+(async()=>{
+ const [m,c,w,meta]=await Promise.allSettled([J("data/market.json"),J("data/cot.json"),J("data/wgc.json"),J("data/meta.json")]);
+ if(m.status==="fulfilled"){const d=m.value,n=d.dates.length-1,cr=last(d.corr.ry),cd=last(d.corr.dxy);
+  $("#strip").innerHTML=[["Emas (futures GC)",fmt(d.gold[n]),d.dates[n]],["Yield riil 10 tahun",fmt(d.ry[n])+"%","FRED DFII10"],["Indeks dolar",fmt(d.dxy[n]),"DXY"],
+   ["Korelasi emas–yield",fmt(cr),"60 hari"],["Korelasi emas–dolar",fmt(cd),"60 hari"]].map(a=>`<div><span>${a[0]}</span><b>${a[1]}</b><span>${a[2]}</span></div>`).join("");
+  mk("#c1","line",d.dates,[{label:"Emas (USD)",data:d.gold,borderColor:css("--gold"),yAxisID:"y"},{label:"Yield riil 10Y (%, terbalik)",data:d.ry,borderColor:css("--yield"),yAxisID:"y1"}],
+   {x:tk,y:{position:"left"},y1:{position:"right",reverse:true,grid:{drawOnChartArea:false}}});
+  mk("#c2","line",d.corr.dates,[{label:"Emas vs perubahan yield",data:d.corr.ry,borderColor:css("--yield")},{label:"Emas vs dolar",data:d.corr.dxy,borderColor:css("--dollar")}],{x:tk,y:{min:-1,max:1}});
+  $("#yearly").innerHTML="<tr><th>Tahun</th><th>Emas–yield</th><th>Emas–dolar</th></tr>"+d.yearly.map(y=>`<tr><td>${y.year}</td><td class="n">${fmt(y.ry)}</td><td class="n">${fmt(y.dxy)}</td></tr>`).join("");
+ }
+ if(c.status==="fulfilled"){const r=c.value.rows,l=last(r);
+  mk("#c3","line",r.map(x=>x.date),[{label:"Net managed money (kontrak)",data:r.map(x=>x.net),borderColor:css("--gold")}],{x:tk});
+  $("#cotnote").textContent=`Laporan ${l.date}: net ${fmt(l.net,0)} kontrak, ${fmt(l.pct_oi,1)}% dari open interest. Indeks 3 tahun: ${l.idx==null?"–":l.idx} (0 = paling rendah, 100 = paling tinggi).`;}
+ if(w.status==="fulfilled"){$("#wgc").innerHTML=w.value.rows.map(x=>`<tr><td>${x.label}</td><td class="n">${fmt(x.value,0)} ${x.unit}</td></tr>`).join("");
+  $("#wgcnote").innerHTML=`Sumber: <a href="${w.value.url}">${w.value.source}</a>`;}
+ const bad=[["market",m],["cot",c]].filter(x=>x[1].status!=="fulfilled").map(x=>x[0]);
+ if(bad.length){const e=$("#err");e.style.display="block";e.textContent="Data "+bad.join(" dan ")+" belum tersedia. Buka tab Actions di GitHub, jalankan workflow update-data, lalu muat ulang halaman ini."}
+ if(meta.status==="fulfilled")$("#meta").textContent="Data terakhir diperbarui "+meta.value.updated+". Bukan saran investasi.";
+})();
+</script>
+</body></html>
