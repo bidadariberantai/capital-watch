@@ -2,94 +2,104 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dashboard XAU</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gold Brief"><meta name="theme-color" content="#f2f4f6">
+<title>Gold Brief</title>
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:wght@500;600&family=Public+Sans:wght@400;600&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
 :root{--ink:#14213a;--sub:#5a667a;--paper:#f2f4f6;--line:#d3d9e1;--gold:#a8780a;--yield:#1c6f7a;--dollar:#7a6a8f}
-*{box-sizing:border-box}
-body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 "Public Sans",system-ui,sans-serif}
-main{max-width:980px;margin:0 auto;padding:40px 20px 64px}
-h1,h2{font-family:Newsreader,Georgia,serif;font-weight:600;line-height:1.15;margin:0}
-h1{font-size:clamp(2rem,5vw,3rem)} h2{font-size:1.45rem;margin-bottom:6px}
-p.lead{color:var(--sub);max-width:62ch;margin:10px 0 0}
-.strip{display:flex;flex-wrap:wrap;gap:8px 36px;margin:28px 0 8px;padding:16px 0;border-block:1px solid var(--line)}
-.strip div{min-width:120px} .strip b{display:block;font:600 1.6rem Newsreader,serif;font-variant-numeric:tabular-nums}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:12px}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 "Public Sans",system-ui,sans-serif;padding:env(safe-area-inset-top) 0 calc(72px + env(safe-area-inset-bottom))}
+main{max-width:760px;margin:0 auto;padding:28px 18px}
+h1,h2,h3{font-family:Newsreader,Georgia,serif;font-weight:600;line-height:1.2;margin:0}h1{font-size:2.2rem}h2{font-size:1.4rem;margin-bottom:8px}h3{font-size:1.05rem;margin:0 0 4px}
+section{margin-top:40px;padding-top:22px;border-top:1px solid var(--line)}
+.strip{display:flex;flex-wrap:wrap;gap:8px 28px;margin:20px 0;padding:14px 0;border-block:1px solid var(--line)}
+.strip div{min-width:110px}.strip b{display:block;font:600 1.4rem Newsreader,serif;font-variant-numeric:tabular-nums}
 .strip span,.note{color:var(--sub);font-size:.85rem}
-section{margin-top:44px;padding-top:24px;border-top:1px solid var(--line)}
-.box{position:relative;height:340px;margin-top:14px} .box.s{height:240px}
-table{border-collapse:collapse;margin-top:12px;font-variant-numeric:tabular-nums}
-td,th{padding:6px 28px 6px 0;text-align:left;border-bottom:1px solid var(--line);font-weight:400}
-th{font-weight:600} td.n{text-align:right;padding-right:0}
-#err{display:none;margin-top:20px;padding:12px 14px;border-left:3px solid #b3402a;background:#fff}
+ul{padding-left:18px;margin:8px 0}li{margin:6px 0}ul.plain{list-style:none;padding:0}
+.item{padding:12px 0;border-bottom:1px solid var(--line)}.item p{margin:4px 0}.src a{margin-right:12px;font-size:.85rem}
+.box{position:relative;height:300px;margin:12px 0}.box.s{height:220px}
+.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+td,th{padding:8px 10px 8px 0;text-align:right;border-bottom:1px solid var(--line);font-weight:400;white-space:nowrap}th{font-weight:600}td:first-child,th:first-child{text-align:left;white-space:normal}
+#err{display:none;margin-top:16px;padding:10px 12px;border-left:3px solid #b3402a;background:#fff}
 a{color:var(--yield)}
+nav{position:fixed;inset:auto 0 0 0;display:flex;justify-content:space-around;background:var(--paper);border-top:1px solid var(--line);padding:10px 0 calc(10px + env(safe-area-inset-bottom))}
+nav a{color:var(--sub);text-decoration:none;font-size:.9rem;padding:4px 10px}nav a:focus-visible{outline:2px solid var(--yield)}
 @media(prefers-color-scheme:dark){:root{--ink:#e7ebf2;--sub:#9aa6ba;--paper:#0f1626;--line:#26324a;--gold:#d9a93a;--yield:#4fb3bf;--dollar:#a898c4}#err{background:#17203a}}
 </style>
 </head>
 <body><main>
-<h1>Dashboard XAU</h1>
-<p class="lead">Emas dibaca lewat tiga hal: suku bunga riil, dolar, dan siapa yang sedang membeli. Data diperbarui otomatis tiap hari kerja.</p>
+<h1>Gold Brief</h1>
+<p class="note">Ringkasan emas, suku bunga, dan rilis ekonomi AS. Bukan saran investasi.</p>
 <div id="err"></div>
+
+<section id="ringkasan" style="border:0;margin-top:20px;padding-top:0">
 <div class="strip" id="strip"></div>
+<h2>Ringkasan otomatis</h2><ul id="sum"></ul>
+<p class="note" id="meta"></p>
+<h2 style="margin-top:28px">Catatan analis</h2><div id="brief"></div>
+</section>
 
-<section>
-<h2>Emas melawan suku bunga riil</h2>
-<p class="note">Suku bunga riil 10 tahun (TIPS, FRED DFII10) digambar terbalik: garis naik berarti yield turun. Kalau hubungan klasik berlaku, kedua garis bergerak searah.</p>
+<section id="data">
+<h2>Dibanding bulan lalu</h2>
+<div class="wrap"><table id="cmp"></table></div>
+<p class="note">Dihitung dari data FRED, jadi angka bulan lalu bisa sudah direvisi BLS dan berbeda dari yang diumumkan saat rilis.</p>
+</section>
+
+<section id="berita">
+<h2>Rilis berikutnya</h2><ul id="cal"></ul>
+<h2 style="margin-top:24px">Berita resmi The Fed</h2><ul id="news" class="plain"></ul>
+</section>
+
+<section id="grafik">
+<h2>Emas melawan yield riil</h2>
+<p class="note">Yield riil 10 tahun (FRED DFII10) digambar terbalik. Kalau hubungan klasik berlaku, kedua garis bergerak searah.</p>
 <div class="box"><canvas id="c1"></canvas></div>
+<h2 style="margin-top:28px">Kekuatan hubungannya</h2>
+<p class="note">Korelasi 60 hari kerja dari perubahan harian. Dolar memakai indeks broad The Fed (DTWEXBGS), bukan DXY.</p>
+<div class="box s"><canvas id="c2"></canvas></div><div class="wrap"><table id="yearly"></table></div>
+<h2 style="margin-top:28px">Posisi spekulan di futures emas</h2>
+<p class="note">Net managed money (CFTC). Berdasarkan posisi hari Selasa, terbit Jumat.</p>
+<div class="box s"><canvas id="c3"></canvas></div><p class="note" id="cotnote"></p>
+<h2 style="margin-top:28px">Bank sentral dan ETF</h2>
+<div class="box s"><canvas id="c4"></canvas></div><div class="wrap"><table id="wgc"></table></div><p class="note" id="wgcnote"></p>
 </section>
-
-<section>
-<h2>Seberapa kuat hubungannya sekarang</h2>
-<p class="note">Korelasi berjalan 60 hari kerja dari perubahan harian. Negatif berarti emas turun saat yield atau dolar naik. Angka mendekati nol berarti hubungan itu sedang putus. Dolar memakai indeks broad The Fed (FRED DTWEXBGS), bukan DXY.</p>
-<div class="box s"><canvas id="c2"></canvas></div>
-<table id="yearly"></table>
-<p class="note">Korelasi per tahun, dasar untuk backtest berikutnya.</p>
-</section>
-
-<section>
-<h2>Posisi spekulan di futures emas</h2>
-<p class="note">Net posisi managed money (CFTC, COMEX). Laporan disusun dari posisi hari Selasa dan terbit Jumat, jadi selalu tertinggal beberapa hari.</p>
-<div class="box s"><canvas id="c3"></canvas></div>
-<p class="note" id="cotnote"></p>
-</section>
-
-<section>
-<h2>Bank sentral dan ETF</h2>
-<p class="note">Tonase emas yang dipegang GLD, harian dari situs SPDR.</p>
-<div class="box s"><canvas id="c4"></canvas></div>
-<table id="wgc"></table>
-<p class="note" id="wgcnote"></p>
-</section>
-<p class="note" id="meta" style="margin-top:40px"></p>
 </main>
+<nav><a href="#ringkasan">Ringkasan</a><a href="#data">Data</a><a href="#berita">Berita</a><a href="#grafik">Grafik</a></nav>
 <script>
-const $=s=>document.querySelector(s), J=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(u);return r.json()});
-const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim(), last=a=>a[a.length-1];
+const $=s=>document.querySelector(s),J=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(u);return r.json()});
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim(),last=a=>a[a.length-1];
 const fmt=(v,d=2)=>v==null?"–":Number(v).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
+const sg=(v,d)=>(v>0?"+":v<0?"−":"")+fmt(Math.abs(v),d);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const link=(t,u)=>/^https?:/.test(u)?`<a href="${esc(u)}" rel="noopener">${esc(t)}</a>`:esc(t);
 Chart.defaults.font.family='"Public Sans",sans-serif';Chart.defaults.color=css("--sub");Chart.defaults.borderColor=css("--line");
-const mk=(id,type,labels,datasets,scales)=>new Chart($(id),{type,data:{labels,datasets},options:{responsive:true,maintainAspectRatio:false,animation:false,
- interaction:{mode:"index",intersect:false},elements:{point:{radius:0},line:{borderWidth:1.6}},scales,plugins:{legend:{position:"bottom",labels:{boxWidth:12}}}}});
-const tk={ticks:{maxTicksLimit:7,maxRotation:0}};
+const mk=(id,labels,datasets,scales)=>new Chart($(id),{type:"line",data:{labels,datasets},options:{responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:"index",intersect:false},elements:{point:{radius:0},line:{borderWidth:1.6}},scales,plugins:{legend:{position:"bottom",labels:{boxWidth:12}}}}});
+const tk={ticks:{maxTicksLimit:6,maxRotation:0}};
 (async()=>{
- const [m,c,w,meta,g]=await Promise.allSettled([J("data/market.json"),J("data/cot.json"),J("data/wgc.json"),J("data/meta.json"),J("data/gld.json")]);
- if(m.status==="fulfilled"){const d=m.value,n=d.dates.length-1,cr=last(d.corr.ry),cd=last(d.corr.usd);
-  $("#strip").innerHTML=[["Emas (futures GC)",fmt(d.gold[n]),d.dates[n]],["Yield riil 10 tahun",fmt(d.ry[n])+"%","FRED DFII10"],["Indeks dolar (broad)",fmt(d.usd[n],1),"Broad, FRED"],
-   ["Korelasi emas–yield",fmt(cr),"60 hari"],["Korelasi emas–dolar",fmt(cd),"60 hari"]].map(a=>`<div><span>${a[0]}</span><b>${a[1]}</b><span>${a[2]}</span></div>`).join("");
-  mk("#c1","line",d.dates,[{label:"Emas (USD)",data:d.gold,borderColor:css("--gold"),yAxisID:"y"},{label:"Yield riil 10Y (%, terbalik)",data:d.ry,borderColor:css("--yield"),yAxisID:"y1"}],
-   {x:tk,y:{position:"left"},y1:{position:"right",reverse:true,grid:{drawOnChartArea:false}}});
-  mk("#c2","line",d.corr.dates,[{label:"Emas vs perubahan yield",data:d.corr.ry,borderColor:css("--yield")},{label:"Emas vs dolar",data:d.corr.usd,borderColor:css("--dollar")}],{x:tk,y:{min:-1,max:1}});
-  $("#yearly").innerHTML="<tr><th>Tahun</th><th>Emas–yield</th><th>Emas–dolar</th></tr>"+d.yearly.map(y=>`<tr><td>${y.year}</td><td class="n">${fmt(y.ry)}</td><td class="n">${fmt(y.usd)}</td></tr>`).join("");
- }
- if(c.status==="fulfilled"){const r=c.value.rows,l=last(r);
-  mk("#c3","line",r.map(x=>x.date),[{label:"Net managed money (kontrak)",data:r.map(x=>x.net),borderColor:css("--gold")}],{x:tk});
-  $("#cotnote").textContent=`Laporan ${l.date}: net ${fmt(l.net,0)} kontrak, ${fmt(l.pct_oi,1)}% dari open interest. Indeks 3 tahun: ${l.idx==null?"–":l.idx} (0 = paling rendah, 100 = paling tinggi).`;}
- if(g.status==="fulfilled")mk("#c4","line",g.value.dates,[{label:"Emas di GLD (ton)",data:g.value.tonnes,borderColor:css("--yield")}],{x:tk});
- if(w.status==="fulfilled"){$("#wgc").innerHTML=w.value.rows.map(x=>`<tr><td>${x.label}</td><td class="n">${fmt(x.value,0)} ${x.unit}</td></tr>`).join("");
-  $("#wgcnote").innerHTML=`Sumber: <a href="${w.value.url}">${w.value.source}</a>`;}
- const bad=[["market",m],["cot",c],["gld",g]].filter(x=>x[1].status!=="fulfilled").map(x=>x[0]);
- if(bad.length){const e=$("#err");e.style.display="block";e.textContent="Data "+bad.join(" dan ")+" belum tersedia. Buka tab Actions di GitHub, jalankan workflow update-data, lalu muat ulang halaman ini."}
- if(meta.status==="fulfilled")$("#meta").textContent="Data terakhir diperbarui "+meta.value.updated+". Emas: "+(meta.value.gold_source||"–")+". Bukan saran investasi.";
+ const N=["market","cot","wgc","meta","gld","macro","news","calendar","summary","briefing"];
+ const R=Object.fromEntries((await Promise.allSettled(N.map(n=>J(`data/${n}.json`)))).map((x,i)=>[N[i],x.status==="fulfilled"?x.value:null]));
+ const d=R.market;
+ if(d){const n=d.dates.length-1;
+  $("#strip").innerHTML=[["Emas",fmt(d.gold[n]),d.dates[n]],["Yield riil 10Y",fmt(d.ry[n])+"%","FRED"],["Dolar (broad)",fmt(d.usd[n],1),"FRED"],["Korelasi emas–yield",fmt(last(d.corr.ry)),"60 hari"]].map(a=>`<div><span>${a[0]}</span><b>${a[1]}</b><span>${a[2]}</span></div>`).join("");
+  mk("#c1",d.dates,[{label:"Emas (USD)",data:d.gold,borderColor:css("--gold"),yAxisID:"y"},{label:"Yield riil 10Y (%, terbalik)",data:d.ry,borderColor:css("--yield"),yAxisID:"y1"}],{x:tk,y:{position:"left"},y1:{position:"right",reverse:true,grid:{drawOnChartArea:false}}});
+  mk("#c2",d.corr.dates,[{label:"Emas vs perubahan yield",data:d.corr.ry,borderColor:css("--yield")},{label:"Emas vs dolar",data:d.corr.usd,borderColor:css("--dollar")}],{x:tk,y:{min:-1,max:1}});
+  $("#yearly").innerHTML="<tr><th>Tahun</th><th>Emas–yield</th><th>Emas–dolar</th></tr>"+d.yearly.map(y=>`<tr><td>${y.year}</td><td>${fmt(y.ry)}</td><td>${fmt(y.usd)}</td></tr>`).join("");}
+ if(R.summary)$("#sum").innerHTML=R.summary.lines.map(l=>`<li>${esc(l)}</li>`).join("");
+ if(R.briefing)$("#brief").innerHTML=R.briefing.items.map(i=>`<div class="item"><span class="note">${esc(i.date)}</span><h3>${esc(i.title)}</h3><p>${esc(i.body)}</p><div class="src">${i.sources.map(s=>link(s[0],s[1])).join("")}</div></div>`).join("")+`<p class="note">${esc(R.briefing.note)}</p>`;
+ if(R.macro)$("#cmp").innerHTML="<tr><th>Indikator</th><th>Sebelumnya</th><th>Terbaru</th><th>Selisih</th></tr>"+R.macro.rows.map(r=>{const u=r.u==="k"?"":r.u;return `<tr><td>${esc(r.label)}</td><td>${sg(r.prev,r.d)}${u}<br><span class="note">${r.pd}</span></td><td>${sg(r.cur,r.d)}${u}<br><span class="note">${r.cd}</span></td><td>${sg(r.cur-r.prev,r.d)}${u}</td></tr>`}).join("");
+ const cal=R.calendar?R.calendar.items:(R.briefing?R.briefing.upcoming:[]);
+ $("#cal").innerHTML=cal.map(e=>`<li><b>${esc(e.d)}</b> ${esc(e.t)}</li>`).join("")+(R.calendar?"":`<li class="note">Kalender otomatis belum tersedia; memakai jadwal BLS yang diinput manual.</li>`);
+ if(R.news)$("#news").innerHTML=R.news.items.slice(0,10).map(i=>`<li class="item"><span class="note">${esc(i.d)} · ${esc(i.s)}</span><br>${link(i.t,i.u)}</li>`).join("");
+ if(R.cot){const r=R.cot.rows,l=last(r);mk("#c3",r.map(x=>x.date),[{label:"Net managed money (kontrak)",data:r.map(x=>x.net),borderColor:css("--gold")}],{x:tk});
+  $("#cotnote").textContent=`Laporan ${l.date}: net ${fmt(l.net,0)} kontrak, ${fmt(l.pct_oi,1)}% dari open interest. Indeks 3 tahun: ${l.idx==null?"–":l.idx} (0 terendah, 100 tertinggi).`;}
+ if(R.gld)mk("#c4",R.gld.dates,[{label:"Emas di GLD (ton)",data:R.gld.tonnes,borderColor:css("--yield")}],{x:tk});
+ if(R.wgc){$("#wgc").innerHTML=R.wgc.rows.map(x=>`<tr><td>${esc(x.label)}</td><td>${fmt(x.value,0)} ${esc(x.unit)}</td></tr>`).join("");$("#wgcnote").innerHTML=`Sumber: ${link(R.wgc.source,R.wgc.url)}`;}
+ const bad=["market","macro","cot","gld","news","calendar","summary"].filter(k=>!R[k]);
+ if(bad.length){const e=$("#err");e.style.display="block";e.textContent="Data belum tersedia untuk: "+bad.join(", ")+". Jalankan workflow update-data di tab Actions GitHub, lalu muat ulang."}
+ if(R.meta)$("#meta").textContent="Diperbarui "+R.meta.updated+". Emas: "+(R.meta.gold_source||"–")+".";
 })();
 </script>
 </body></html>
